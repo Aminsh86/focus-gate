@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hard Study — صفحه درس</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-title">
+      <button id="menuToggle" class="icon-btn mobile-only">☰</button>
+      <a href="index.html" class="chip-btn" style="text-decoration:none;">← صفحه اصلی</a>
+      <span class="purple-dot"></span>
+      <span id="topCourseName" class="brand-text">Hard Study</span>
+    </div>
+    <button id="settingsBtn" class="icon-btn" title="تنظیمات API">⚙️</button>
+  </header>
+
+  <div class="app-shell">
+    <!-- پنل کنار: نمودار درختی فهرست -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-head">
+        <h2 class="sidebar-title">نمودار موضوعی :</h2>
+        <button id="closeSidebar" class="icon-btn mobile-only">✕</button>
+      </div>
+      <nav id="treeNav"></nav>
+    </aside>
+
+    <!-- جداکننده منحنی نرم بنفش براق -->
+    <div class="curve-divider" aria-hidden="true">
+      <svg viewBox="0 0 36 900" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="purpleGloss" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#e89f65" stop-opacity="0.25" />
+            <stop offset="30%" stop-color="#c084fc" stop-opacity="0.95" />
+            <stop offset="55%" stop-color="#e9d5ff" stop-opacity="1" />
+            <stop offset="80%" stop-color="#9333ea" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#e89f65" stop-opacity="0.25" />
+          </linearGradient>
+        </defs>
+        <path d="M18,0 C34,150 2,300 18,450 C34,600 2,750 18,900"
+              fill="none" stroke="url(#purpleGloss)" stroke-width="2.6" stroke-linecap="round" />
+      </svg>
+    </div>
+
+    <!-- فضای حل مسئله -->
+    <main class="workspace">
+      <section class="dashed-panel">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <h3 class="panel-title">صورت مسئله یا کوییز :</h3>
+            <span id="activeChapterBadge" class="topic-badge"></span>
+          </div>
+          <button id="regenBtn" class="chip-btn purple-gloss">✨ سوال جدید از جمینای</button>
+        </div>
+        <div id="problemBody" class="problem-content">در حال دریافت سوال از جمینای...</div>
+      </section>
+
+      <section class="dashed-panel">
+        <div class="panel-header">
+          <h3 class="panel-title">پاسخ :</h3>
+          <span class="subtle-hint">راه‌حل یا تحلیل خودت را بنویس</span>
+        </div>
+        <textarea id="solutionInput" class="answer-area" rows="5"
+          placeholder="مراحل حل را بنویس یا روی کاغذ حل کن و عکسش را پایین بفرست..."></textarea>
+      </section>
+
+      <section class="dashed-panel">
+        <div class="panel-header">
+          <h3 class="panel-title">محل ارسال تصویر :</h3>
+          <button id="clearPhotoBtn" class="chip-btn hidden">حذف تصویر ✕</button>
+        </div>
+        <label for="photoInput" class="dropzone">
+          <div id="dropzonePlaceholder" class="dropzone-placeholder">
+            <span class="cam-icon">📸</span>
+            <span>برای عکس گرفتن از کاغذ یا انتخاب تصویر کلیک کن</span>
+          </div>
+          <img id="photoPreview" class="photo-preview hidden" alt="پیش‌نمایش" />
+          <input type="file" id="photoInput" accept="image/*" capture="environment" hidden />
+        </label>
+      </section>
+
+      <button id="submitBtn" class="submit-btn">بررسی توسط جمینای و ارسال پین یک‌بارمصرف 🔓</button>
+      <div id="statusBox" class="status-box hidden"></div>
+    </main>
+  </div>
+
+  <!-- مودال تنظیمات -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-card">
+      <h3 class="modal-title">⚙️ اتصال به Google Apps Script</h3>
+      <input type="url" id="apiUrlInput" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec" />
+      <div class="modal-actions">
+        <button id="saveSettingsBtn" class="submit-btn">ذخیره</button>
+        <button id="closeSettingsBtn" class="chip-btn">بستن</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="topics.js"></script>
+  <script>
+    const el = id => document.getElementById(id);
+    const params = new URLSearchParams(location.search);
+    const currentCourse = COURSES.find(c => c.id === params.get("id")) || COURSES[0];
+    let activeChapter = currentCourse.chapters[0];
+    let currentProblem = "";
+    let photoBase64 = "", photoMime = "";
+
+    el("topCourseName").textContent = currentCourse.title;
+
+    function getApiUrl() {
+      return localStorage.getItem("HARD_STUDY_API_URL") || DEFAULT_API_URL;
+    }
+
+    function renderMath(node) {
+      if (typeof renderMathInElement === "function") {
+        renderMathInElement(node, {
+          delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+          throwOnError: false
+        });
+      }
+    }
+
+    // ساخت نمودار درختی در سایدبار
+    function renderTree() {
+      const nav = el("treeNav");
+      nav.innerHTML = "";
+      COURSES.forEach(c => {
+        const group = document.createElement("div");
+        group.className = "tree-group";
+
+        const isCurrent = c.id === currentCourse.id;
+        const parentBtn = document.createElement("button");
+        parentBtn.className = "tree-parent" + (isCurrent ? " active-course" : "");
+        parentBtn.innerHTML = `<span>${c.title}</span><span>${isCurrent ? "▾" : "◂"}</span>`;
+        parentBtn.onclick = () => {
+          if (!isCurrent) location.href = `course.html?id=${c.id}`;
+          else childrenWrap.classList.toggle("hidden");
+        };
+        group.appendChild(parentBtn);
+
+        const childrenWrap = document.createElement("div");
+        childrenWrap.className = "tree-children" + (isCurrent ? "" : " hidden");
+        c.chapters.forEach(ch => {
+          const leaf = document.createElement("button");
+          leaf.className = "tree-leaf" + (isCurrent && ch === activeChapter ? " active" : "");
+          leaf.textContent = ch;
+          leaf.onclick = () => {
+            activeChapter = ch;
+            renderTree();
+            el("sidebar").classList.remove("open");
+            fetchAiProblem();
+          };
+          childrenWrap.appendChild(leaf);
+        });
+        group.appendChild(childrenWrap);
+        nav.appendChild(group);
+      });
+    }
+
+    async function postToGas(payload) {
+      const url = getApiUrl();
+      if (!url || url.includes("YOUR_SCRIPT_ID")) {
+        throw new Error("ابتدا روی ⚙️ بزن و لینک Web App گوگل اسکریپتت را ذخیره کن.");
+      }
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    // دریافت خودکار سوال جدید از جمینای
+    async function fetchAiProblem() {
+      el("activeChapterBadge").textContent = activeChapter;
+      el("problemBody").textContent = "✨ جمینای در حال طراحی یک مسئله تازه است...";
+      el("statusBox").classList.add("hidden");
+      el("regenBtn").disabled = true;
+
+      try {
+        const data = await postToGas({
+          action: "generate",
+          course: currentCourse.title,
+          chapter: activeChapter
+        });
+        if (!data.success) throw new Error(data.message);
+        currentProblem = data.problem;
+        el("problemBody").textContent = currentProblem;
+        renderMath(el("problemBody"));
+      } catch (err) {
+        el("problemBody").textContent = "⚠️ " + err.message;
+      } finally {
+        el("regenBtn").disabled = false;
+      }
+    }
+
+    // ارسال پاسخ برای تصحیح و دریافت پین
+    el("submitBtn").onclick = async () => {
+      if (!currentProblem) return;
+      el("submitBtn").disabled = true;
+      el("submitBtn").textContent = "در حال تحلیل توسط جمینای...";
+      el("statusBox").classList.add("hidden");
+      try {
+        const data = await postToGas({
+          action: "verify",
+          course: currentCourse.title,
+          chapter: activeChapter,
+          problemText: currentProblem,
+          solutionText: el("solutionInput").value,
+          imageBase64: photoBase64,
+          mimeType: photoMime
+        });
+        el("statusBox").className = "status-box " + (data.success ? "ok" : "err");
+        el("statusBox").textContent = data.message;
+        el("statusBox").classList.remove("hidden");
+      } catch (err) {
+        el("statusBox").className = "status-box err";
+        el("statusBox").textContent = "خطا: " + err.message;
+        el("statusBox").classList.remove("hidden");
+      } finally {
+        el("submitBtn").disabled = false;
+        el("submitBtn").textContent = "بررسی توسط جمینای و ارسال پین یک‌بارمصرف 🔓";
+      }
+    };
+
+    // فشرده‌سازی عکس
+    el("photoInput").onchange = e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const scale = Math.min(1, 1024 / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          const url = canvas.toDataURL("image/jpeg", 0.72);
+          photoBase64 = url.split(",")[1];
+          photoMime = "image/jpeg";
+          el("photoPreview").src = url;
+          el("photoPreview").classList.remove("hidden");
+          el("dropzonePlaceholder").classList.add("hidden");
+          el("clearPhotoBtn").classList.remove("hidden");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    el("clearPhotoBtn").onclick = () => {
+      photoBase64 = ""; photoMime = ""; el("photoInput").value = "";
+      el("photoPreview").classList.add("hidden");
+      el("dropzonePlaceholder").classList.remove("hidden");
+      el("clearPhotoBtn").classList.add("hidden");
+    };
+
+    el("regenBtn").onclick = fetchAiProblem;
+    el("menuToggle").onclick = () => el("sidebar").classList.toggle("open");
+    el("closeSidebar").onclick = () => el("sidebar").classList.remove("open");
+
+    el("settingsBtn").onclick = () => {
+      el("apiUrlInput").value = getApiUrl().includes("YOUR_SCRIPT_ID") ? "" : getApiUrl();
+      el("settingsModal").classList.remove("hidden");
+    };
+    el("closeSettingsBtn").onclick = () => el("settingsModal").classList.add("hidden");
+    el("saveSettingsBtn").onclick = () => {
+      localStorage.setItem("HARD_STUDY_API_URL", el("apiUrlInput").value.trim());
+      el("settingsModal").classList.add("hidden");
+      fetchAiProblem();
+    };
+
+    renderTree();
+    fetchAiProblem();
+  </script>
+</body>
+</html>
