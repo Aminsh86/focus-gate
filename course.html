@@ -167,11 +167,11 @@
       if (!url || url.includes("YOUR_SCRIPT_ID")) {
         throw new Error("ابتدا روی ⚙️ بزن و لینک Web App گوگل اسکریپتت را ذخیره کن.");
       }
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
-      });
+  const res = await fetch(APPS_SCRIPT_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action: "generate", course: ..., chapter: ... })
+  });
       return await res.json();
     }
 
