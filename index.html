@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hard Study — آزمون هوشمند</title>
+
+  <!-- فونت جایگزین تا زمان لود فونت‌های اختصاصی -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+
+  <!-- رندر فرمول‌های ریاضی (KaTeX) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- نوار موبایل و تنظیمات -->
+  <header class="topbar">
+    <button id="menuToggle" class="icon-btn mobile-only" aria-label="فهرست">☰</button>
+    <div class="topbar-title">
+      <span class="purple-dot"></span>
+      <span class="brand-text">Hard Study</span>
+    </div>
+    <button id="settingsBtn" class="icon-btn" title="تنظیمات لینک API">⚙️</button>
+  </header>
+
+  <div class="app-shell">
+    <!-- ستون راست: فهرست موضوعی -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-head">
+        <h2 class="sidebar-title">فهرست موضوعی :</h2>
+        <button id="closeSidebar" class="icon-btn mobile-only">✕</button>
+      </div>
+
+      <nav id="topicList" class="topic-list"></nav>
+
+      <!-- کادر افزودن موضوع دلخواه (+ سایر موضوعات) -->
+      <div id="customTopicBox" class="custom-topic-box hidden">
+        <input type="text" id="customTopicInput" placeholder="نام موضوع دلخواهت را بنویس..." />
+        <button id="applyCustomTopic" class="mini-btn">اعمال</button>
+      </div>
+    </aside>
+
+    <!-- جداکننده منحنی نرم با رگه بنفش براق (دسکتاپ) -->
+    <div class="curve-divider" aria-hidden="true">
+      <svg viewBox="0 0 36 900" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="purpleGloss" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#e89f65" stop-opacity="0.25" />
+            <stop offset="28%" stop-color="#c084fc" stop-opacity="0.95" />
+            <stop offset="52%" stop-color="#e9d5ff" stop-opacity="1" />
+            <stop offset="76%" stop-color="#9333ea" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#e89f65" stop-opacity="0.25" />
+          </linearGradient>
+          <filter id="purpleGlow" x="-40%" y="-5%" width="180%" height="110%">
+            <feGaussianBlur stdDeviation="3.5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+        <path d="M18,0 C34,150 2,300 18,450 C34,600 2,750 18,900"
+              fill="none" stroke="url(#purpleGloss)" stroke-width="2.6"
+              stroke-linecap="round" filter="url(#purpleGlow)" />
+      </svg>
+    </div>
+
+    <!-- ستون چپ: ۳ کادر اصلی دقیقاً طبق طرح -->
+    <main class="workspace">
+
+      <!-- کادر ۱: صورت مسئله یا کوییز -->
+      <section class="dashed-panel">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <h3 class="panel-title">صورت مسئله یا کوییز :</h3>
+            <span id="activeTopicBadge" class="topic-badge"></span>
+          </div>
+          <div class="panel-actions">
+            <button id="shuffleBtn" class="chip-btn">🎲 شافل بعدی</button>
+            <button id="aiGenBtn" class="chip-btn purple-gloss">✨ طرح سوال با جمینای</button>
+          </div>
+        </div>
+        <div id="problemBody" class="problem-content">
+          یک موضوع از فهرست سمت راست انتخاب کن...
+        </div>
+      </section>
+
+      <!-- کادر ۲: پاسخ -->
+      <section class="dashed-panel">
+        <div class="panel-header">
+          <h3 class="panel-title">پاسخ :</h3>
+          <span class="subtle-hint">توضیح، مراحل حل یا تحلیل خودت را بنویس</span>
+        </div>
+        <textarea id="solutionInput" class="answer-area" rows="5"
+          placeholder="راه‌حل را اینجا بنویس (یا روی کاغذ حل کن و در کادر پایین عکسش را بفرست)..."></textarea>
+      </section>
+
+      <!-- کادر ۳: محل ارسال تصویر -->
+      <section class="dashed-panel upload-panel">
+        <div class="panel-header">
+          <h3 class="panel-title">محل ارسال تصویر :</h3>
+          <button id="clearPhotoBtn" class="chip-btn hidden">حذف تصویر ✕</button>
+        </div>
+
+        <label for="photoInput" class="dropzone" id="dropzone">
+          <div id="dropzonePlaceholder" class="dropzone-placeholder">
+            <span class="cam-icon">📸</span>
+            <span>برای عکس گرفتن از کاغذ یا انتخاب تصویر کلیک کن</span>
+          </div>
+          <img id="photoPreview" class="photo-preview hidden" alt="پیش‌نمایش راه‌حل" />
+          <input type="file" id="photoInput" accept="image/*" capture="environment" hidden />
+        </label>
+      </section>
+
+      <!-- دکمه ارسال و نتیجه -->
+      <div class="submit-row">
+        <button id="submitBtn" class="submit-btn">
+          بررسی توسط جمینای و ارسال پین یک‌بارمصرف 🔓
+        </button>
+      </div>
+      <div id="statusBox" class="status-box hidden"></div>
+
+    </main>
+  </div>
+
+  <!-- مودال تنظیم لینک Google Apps Script -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-card">
+      <h3 class="modal-title">⚙️ اتصال به Google Apps Script</h3>
+      <p class="modal-hint">لینک Web App گوگل اسکریپتت را اینجا وارد کن:</p>
+      <input type="url" id="apiUrlInput" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec" />
+      <div class="modal-actions">
+        <button id="saveSettingsBtn" class="submit-btn">ذخیره اتصال</button>
+        <button id="closeSettingsBtn" class="chip-btn">بستن</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
