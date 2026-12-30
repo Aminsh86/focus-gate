@@ -1,4 +1,4 @@
-const DEFAULT_API_URL = "https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec";
+const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbwCx6xnmWMsDd6D4FLAYJllfIG6nvB-QQTgnNQ9URQRHB6pmDASdeIv2BMjRnb9CiBP/exec";
 
 const COURSES = [
   {
