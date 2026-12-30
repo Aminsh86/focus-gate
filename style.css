@@ -19,6 +19,11 @@
        url('fonts/ModeSeven.ttf') format('truetype');
   font-display: swap;
 }
+@font-face {
+  font-family: 'BtnFont';
+  src: url('fonts/CHINESH.ttf') format('truetype');
+  font-display: swap;
+}
 
 /* ================= پالت رنگی: مشکی مات + نارنجی پاستلی مات + رگه بنفش براق ================= */
 :root {
@@ -401,8 +406,7 @@ body {
 /* دکمه اصلی ارسال */
 .submit-btn {
   width: 100%;
-  font-family: var(--font-title);
-  font-size: 16px;
+  font-family: 'BtnFont', var(--font-body);  font-size: 16px;
   padding: 14px 18px;
   border-radius: 16px;
   border: none;
@@ -621,5 +625,29 @@ body {
   color: #fff;
   background: rgba(192, 132, 252, 0.18);
   box-shadow: inset -2.5px 0 0 var(--purple-bright);
+}
+
+
+/* انتقال اسکرول‌بار فهرست به سمت راست و مینیمال کردن آن */
+.sidebar {
+  direction: ltr;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(192, 132, 252, 0.35) transparent;
+}
+.sidebar > * {
+  direction: rtl;
+}
+.sidebar::-webkit-scrollbar {
+  width: 4px;
+}
+.sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidebar::-webkit-scrollbar-thumb {
+  background: rgba(192, 132, 252, 0.35);
+  border-radius: 999px;
+}
+.sidebar::-webkit-scrollbar-thumb:hover {
+  background: var(--orange);
 }
 
