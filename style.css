@@ -1,27 +1,28 @@
 /* ================= فونت‌های اختصاصی از پوشه fonts ================= */
 @font-face {
   font-family: 'Pulad';
-  src: url('fonts/Pulad.woff2') format('woff2'),
-       url('fonts/Pulad.ttf') format('truetype');
+  src: url('fonts/PULAD.WOFF2') format('woff2'),
+       url('fonts/PULAD.TTF') format('truetype');
   font-display: swap;
 }
 
 @font-face {
   font-family: 'AzarMehr';
-  src: url('fonts/AzarMehr.woff2') format('woff2'),
-       url('fonts/AzarMehr.ttf') format('truetype');
+  src: url('fonts/AZARMEHR.WOFF2') format('woff2'),
+       url('fonts/AZARMEHD.TTF') format('truetype');
   font-display: swap;
 }
 
 @font-face {
   font-family: 'ModeSeven';
-  src: url('fonts/ModeSeven.woff2') format('woff2'),
-       url('fonts/ModeSeven.ttf') format('truetype');
+  src: url('fonts/MODESEVEN.WOFF2') format('woff2'),
+       url('fonts/MODESEVEN.TTF') format('truetype');
   font-display: swap;
 }
 @font-face {
   font-family: 'BtnFont';
-  src: url('fonts/CHINESH.ttf') format('truetype');
+  src: url('fonts/CHINESH.WOFF2') format('woff2'),
+      url('fonts/CHINESH.TTF') format('truetype');
   font-display: swap;
 }
 
